@@ -5,7 +5,11 @@ class Transaction {
   final String id;
   final String personId;
 
-  /// + matlab paisa aaya (lena), - matlab paisa gaya (dena).
+  /// Sign convention (v1.0.1 se sahi kiya gaya):
+  /// + matlab MAINE isko DIYA (paisa mere paas se gaya, uske paas dena baki).
+  /// - matlab MAINE isse LIYA (paisa mere paas aaya, mujhe dena baki).
+  /// Purane v1.0.0 data me sign ulta tha — load ke waqt KhataStore
+  /// purane entries ka sign flip kar deta hai (dekho khata_store.dart).
   final double amount;
   final String note;
   final DateTime date;
@@ -36,8 +40,25 @@ class Transaction {
     );
   }
 
-  bool get isLena => amount > 0;
+  /// Maine isko diya (amount > 0).
+  bool get isDiya => amount > 0;
+
+  /// Maine isse liya (amount < 0).
+  bool get isLiya => amount < 0;
+
+  /// Purana naam (v1.0.0) — ab bhi kaam karta hai taaki purana code na toote.
+  bool get isLena => isDiya;
   double get absAmount => amount.abs();
+
+  Transaction copyWith({double? amount, String? note, DateTime? date}) {
+    return Transaction(
+      id: id,
+      personId: personId,
+      amount: amount ?? this.amount,
+      note: note ?? this.note,
+      date: date ?? this.date,
+    );
+  }
 }
 
 /// Ek shakhs + uske saath saare len-den.
@@ -58,10 +79,14 @@ class Person {
     this.transactions = const [],
   });
 
-  /// Total balance: + matlab usse lena hai, - matlab usko dena hai.
+  /// Total balance: + matlab maine isko diya hai, iske paas dena baki (usse lena).
+  /// - matlab maine isse liya hai, mujhe dena baki.
   double get balance => transactions.fold(0.0, (s, t) => s + t.amount);
 
+  /// Balance + hai: maine isko diya, ab usse lena hai.
   bool get isLena => balance > 0;
+
+  /// Balance - hai: maine isse liya, ab mujhe dena hai.
   bool get isDena => balance < 0;
   bool get isSettled => balance == 0;
 
@@ -170,6 +195,22 @@ List<Person> searchPeople(List<Person> people, String query) {
       .toList();
 }
 
+/// Filter: All / Lena / Dena / Barabar.
+enum KhataFilter { all, lena, dena, settled }
+
+List<Person> filterPeople(List<Person> people, KhataFilter filter) {
+  switch (filter) {
+    case KhataFilter.all:
+      return people;
+    case KhataFilter.lena:
+      return people.where((p) => p.balance > 0).toList();
+    case KhataFilter.dena:
+      return people.where((p) => p.balance < 0).toList();
+    case KhataFilter.settled:
+      return people.where((p) => p.balance == 0).toList();
+  }
+}
+
 /// Sort: sabse zyada balance pehle.
 List<Person> sortedByBalance(List<Person> people) {
   final copy = List<Person>.from(people);
@@ -182,3 +223,46 @@ List<Person> sortedByBalance(List<Person> people) {
 String newId() =>
     DateTime.now().microsecondsSinceEpoch.toString() +
     math.Random().nextInt(100000).toString();
+
+/// WhatsApp/share ke liye ek shakhs ka saaf hisaab text.
+String statementText(Person person) {
+  final sorted = [...person.transactions]
+    ..sort((a, b) => a.date.compareTo(b.date));
+  final lines = <String>[
+    '📒 Hisab-Khata — ${person.name}',
+    '----------------------------',
+  ];
+  for (final tx in sorted) {
+    final kind = tx.isDiya ? 'Diya' : 'Liya';
+    final note = tx.note.isEmpty ? '' : ' — ${tx.note}';
+    final day = '${tx.date.day}/${tx.date.month}/${tx.date.year}';
+    lines.add(
+      '$day  $kind  ${tx.isDiya ? '+' : '-'}₹${tx.absAmount.toStringAsFixed(0)}$note',
+    );
+  }
+  final bal = person.balance;
+  lines.add('----------------------------');
+  if (bal == 0) {
+    lines.add('Hisab barabar hai ✅');
+  } else if (bal > 0) {
+    lines.add('${person.name} ko dena baki hai: ₹${bal.toStringAsFixed(0)}');
+  } else {
+    lines.add('${person.name} se lena baki hai: ₹${(-bal).toStringAsFixed(0)}');
+  }
+  lines.add('');
+  lines.add('Hisab-Khata app se bana');
+  return lines.join('\n');
+}
+
+/// Saari entries ka sign ulta kar do (purana v1.0.0 data naye
+/// Diya/Liya matlab me badalne ke liye — KhataStore load par use karta hai).
+List<Person> flipAllSigns(List<Person> people) {
+  return [
+    for (final person in people)
+      person.copyWith(
+        transactions: [
+          for (final tx in person.transactions) tx.copyWith(amount: -tx.amount),
+        ],
+      ),
+  ];
+}

@@ -36,11 +36,12 @@ jobs:
           cp -r /tmp/scaffold/android .
           cp /tmp/scaffold/.metadata .
 
-      - name: App ka naam + label
+      - name: App ka naam + label + update ke liye permission
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n    <application#' "$MANIFEST"
           sed -i 's/android:label="khata"/android:label="Hisab-Khata"/' "$MANIFEST"
-          grep -n "android:label" "$MANIFEST"
+          grep -n "uses-permission\|android:label\|queries" "$MANIFEST"
 
       - name: App icon + splash screen
         run: |

@@ -21,14 +21,24 @@ const Color kGreen = Color(0xFF1E8A5A);
 const String kDisplayFont = 'Fraunces';
 const String kBodyFont = 'Inter';
 
-/// Balance ka matlab: (+) matlab usse lena hai, (-) matlab usko dena hai.
+/// Balance ka matlab:
+/// (+) matlab maine isko DIYA hai, ab iske paas dena baki → mujhe usse LENA hai.
+/// (-) matlab maine isse LIYA hai, mujhe dena baki → mujhe usko DENA hai.
 bool isLena(double balance) => balance > 0;
 bool isDena(double balance) => balance < 0;
 
+/// Home list ke liye chhota label.
 String balanceText(double balance) {
-  if (balance == 0) return 'Hisab barabar';
+  if (balance == 0) return 'Barabar';
   if (balance > 0) return 'Lena hai';
   return 'Dena hai';
+}
+
+/// Detail screen ke liye poori line.
+String balanceLine(double balance) {
+  if (balance == 0) return 'Hisab barabar hai';
+  if (balance > 0) return 'Usse lena hai';
+  return 'Aapko dena hai';
 }
 
 Color balanceColor(double balance) {

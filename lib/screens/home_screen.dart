@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../format.dart';
 import '../models/khata.dart';
+import '../services/update_service.dart';
 import '../storage/khata_store.dart';
 import '../theme.dart';
 import 'person_detail_screen.dart';
@@ -17,11 +20,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Person> _people = [];
   String _query = '';
   bool _loading = true;
+  KhataFilter _filter = KhataFilter.all;
+  AppUpdate? _update;
+  bool _checkingUpdate = false;
 
   KhataSummary get _summary => summarize(_people);
 
   List<Person> get _visible {
-    var list = _people;
+    var list = filterPeople(_people, _filter);
     if (_query.trim().isNotEmpty) {
       list = searchPeople(list, _query);
     }
@@ -32,6 +38,108 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    _checkUpdate();
+  }
+
+  /// App ke andar update: naya release mile to banner dikhao.
+  Future<void> _checkUpdate({bool manual = false}) async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final update = await UpdateService.checkForUpdate(kAppVersion);
+    if (!mounted) return;
+    setState(() {
+      _checkingUpdate = false;
+      _update = update;
+    });
+    if (manual) {
+      _snack(
+        update == null
+            ? 'App up to date hai (v$kAppVersion) ✅'
+            : 'Naya version ${update.version} mil gaya! Upar banner se update karo.',
+      );
+    }
+  }
+
+  Future<void> _openUpdateDownload() async {
+    final update = _update;
+    if (update == null) return;
+    try {
+      final ok = await launchUrl(
+        Uri.parse(update.downloadUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw Exception('no app');
+    } catch (_) {
+      _snack('Download link nahi khula — browser me try karein');
+    }
+  }
+
+  Widget _updateBanner() {
+    final update = _update!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFB35A22), Color(0xFFE07A3C)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Text('🎉', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Naya update aaya hai!',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Version ${update.version} — tap karke download karo, phir Install dabana.',
+                    style: const TextStyle(
+                      color: Color(0xFFFFE8D9),
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: _checkingUpdate ? null : _openUpdateDownload,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF9A4A16),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Update',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -139,6 +247,107 @@ class _HomeScreenState extends State<HomeScreen> {
     await _save();
   }
 
+  String _digitsOnly(String s) => s.replaceAll(RegExp(r'[^0-9]'), '');
+
+  Future<void> _launchUrl(String url) async {
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw Exception('no app');
+    } catch (_) {
+      _snack('Link nahi khula — phone/browser me try karein');
+    }
+  }
+
+  Future<void> _editPerson(Person person) async {
+    final nameCtrl = TextEditingController(text: person.name);
+    final phoneCtrl = TextEditingController(text: person.phone);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Khata edit karo'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Naam *'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Phone (optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save karo'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final name = nameCtrl.text.trim();
+    if (name.isEmpty) {
+      _snack('Naam khaali nahi ho sakta');
+      return;
+    }
+    final duplicate = _people.any(
+      (p) => p.id != person.id && p.name.toLowerCase() == name.toLowerCase(),
+    );
+    if (duplicate) {
+      _snack('Is naam ka khata pehle se hai');
+      return;
+    }
+    setState(() {
+      _people = [
+        for (final p in _people)
+          if (p.id == person.id)
+            p.copyWith(name: name, phone: phoneCtrl.text.trim())
+          else
+            p,
+      ];
+    });
+    await _save();
+    _snack('Khata update ho gaya ✅');
+  }
+
+  Future<void> _callPerson(Person person) async {
+    final digits = _digitsOnly(person.phone);
+    if (digits.isEmpty) {
+      _snack('Is khate me phone number nahi hai');
+      return;
+    }
+    await _launchUrl('tel:+91$digits');
+  }
+
+  Future<void> _whatsappPerson(Person person) async {
+    final digits = _digitsOnly(person.phone);
+    final text = Uri.encodeComponent(statementText(person));
+    if (digits.isEmpty) {
+      await _launchUrl('https://wa.me/?text=$text');
+    } else {
+      await _launchUrl('https://wa.me/91$digits?text=$text');
+    }
+  }
+
+  Future<void> _copyStatement(Person person) async {
+    await Clipboard.setData(ClipboardData(text: statementText(person)));
+    _snack('Hisaab copy ho gaya — WhatsApp par paste karo ✅');
+  }
+
   Future<void> _deletePerson(Person person) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -183,10 +392,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _topBar(),
+                    if (_update != null) _updateBanner(),
                     const SizedBox(height: 14),
                     _summaryCard(summary),
                     const SizedBox(height: 14),
                     _searchField(),
+                    const SizedBox(height: 10),
+                    _filterRow(),
                     const SizedBox(height: 6),
                   ],
                 ),
@@ -202,7 +414,9 @@ class _HomeScreenState extends State<HomeScreen> {
             if (!_loading && _people.isEmpty)
               SliverToBoxAdapter(child: _emptyAll()),
             if (!_loading && _people.isNotEmpty && visible.isEmpty)
-              SliverToBoxAdapter(child: _emptySearch()),
+              SliverToBoxAdapter(
+                child: _query.trim().isEmpty ? _emptyFilter() : _emptySearch(),
+              ),
             if (!_loading && visible.isNotEmpty)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
@@ -408,6 +622,51 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _filterRow() {
+    const items = <(KhataFilter, String)>[
+      (KhataFilter.all, 'Sab'),
+      (KhataFilter.lena, '🟢 Lena hai'),
+      (KhataFilter.dena, '🔴 Dena hai'),
+      (KhataFilter.settled, '✅ Barabar'),
+    ];
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final (f, label) in items)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => setState(() => _filter = f),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _filter == f ? kBrandDark : kPaper,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: _filter == f ? kBrandDark : kLine,
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: _filter == f ? Colors.white : kInk,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _personTile(Person person) {
     final bal = person.balance;
     final color = balanceColor(bal);
@@ -465,9 +724,32 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             PopupMenuButton<String>(
               onSelected: (v) {
-                if (v == 'delete') _deletePerson(person);
+                if (v == 'edit') {
+                  _editPerson(person);
+                } else if (v == 'whatsapp') {
+                  _whatsappPerson(person);
+                } else if (v == 'call') {
+                  _callPerson(person);
+                } else if (v == 'copy') {
+                  _copyStatement(person);
+                } else if (v == 'delete') {
+                  _deletePerson(person);
+                }
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text('✏️ Naam/Phone edit karo'),
+                ),
+                PopupMenuItem(value: 'call', child: Text('📞 Call karo')),
+                PopupMenuItem(
+                  value: 'whatsapp',
+                  child: Text('💬 WhatsApp par hisaab bhejo'),
+                ),
+                PopupMenuItem(
+                  value: 'copy',
+                  child: Text('📋 Hisaab copy karo'),
+                ),
                 PopupMenuItem(
                   value: 'delete',
                   child: Text('❌ Khata delete karo'),
@@ -497,6 +779,35 @@ class _HomeScreenState extends State<HomeScreen> {
             'Neeche "Naya khata" button dabakar pehla naam jodo.\nDoosre button se paisa jodo, hisaab apne aap banta rahega.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: kMuted, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyFilter() {
+    final label = switch (_filter) {
+      KhataFilter.lena => 'Lena hai',
+      KhataFilter.dena => 'Dena hai',
+      KhataFilter.settled => 'Barabar',
+      KhataFilter.all => 'kuch',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 50, 24, 0),
+      child: Column(
+        children: [
+          const Text('📭', style: TextStyle(fontSize: 52)),
+          const SizedBox(height: 12),
+          Text(
+            'Is filter me koi khata nahi \u2014 "$label" wala koi nahi hai',
+            style: displayStyle(size: 20),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '"Sab" par tap karke sab khate dekho.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: kMuted),
           ),
         ],
       ),

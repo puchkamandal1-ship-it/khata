@@ -39,8 +39,11 @@ void main() {
       ),
     ],
   );
-  expect(ramesh.balance == 400, '500-200+100 = 400 lena');
-  expect(ramesh.isLena, 'Ramesh se lena hai');
+  // Naya matlab: + = maine DIYA, - = maine LIYA.
+  expect(ramesh.balance == 400, 'maine 600 diya, 200 liya = net 400 diya');
+  expect(ramesh.isLena, 'Ramesh ko dena baki, mujhe usse lena hai');
+  expect(ramesh.transactions.first.isDiya, 'pehli entry (+) matlab maine diya');
+  expect(ramesh.transactions[1].isLiya, 'dusri entry (−) matlab maine liya');
 
   final sita = Person(
     id: '2',
@@ -55,7 +58,7 @@ void main() {
       ),
     ],
   );
-  expect(sita.balance == -1000, 'Sita ko 1000 dena hai');
+  expect(sita.balance == -1000, 'maine Sita se 1000 liya = mujhe dena hai');
   expect(sita.isDena, 'Sita ko dena hai');
 
   final barabar = Person(
@@ -82,8 +85,8 @@ void main() {
 
   // ------------------------------------------------ summary
   final summary = summarize([ramesh, sita, barabar]);
-  expect(summary.totalLena == 400, 'total lena 400');
-  expect(summary.totalDena == 1000, 'total dena 1000');
+  expect(summary.totalLena == 400, 'total lena (Ramesh se) 400');
+  expect(summary.totalDena == 1000, 'total dena (Sita ko) 1000');
   expect(summary.lenaCount == 1, '1 log se lena');
   expect(summary.denaCount == 1, '1 log ko dena');
   expect(summary.settledCount == 1, '1 ka hisab barabar');
@@ -109,6 +112,50 @@ void main() {
   expect(compareVersions('1.0.0', '1.0.0') == 0, 'version compare barabar');
   expect(initialsOf('Ramesh Gupta') == 'RG', 'initials RG');
   expect(initialsOf('Sita') == 'S', 'ek naam initials');
+
+  // ------------------------------------------------ purana v1.0.0 data flip
+  final oldStyle = Person(
+    id: 'old',
+    name: 'Purana',
+    createdAt: DateTime(2026, 1, 1),
+    transactions: [
+      // v1.0.0 me "Diya" button -amount rakhta tha:
+      Transaction(
+        id: 'o1',
+        personId: 'old',
+        amount: -500,
+        date: DateTime(2026, 1, 2),
+      ),
+    ],
+  );
+  final flipped = flipAllSigns([oldStyle]).single;
+  expect(flipped.balance == 500, 'purana -500 ab +500 (maine diya) ban gaya');
+  expect(flipped.transactions.first.isDiya, 'flip ke baad isDiya true');
+
+  // ------------------------------------------------ filters + statement
+  expect(
+    filterPeople([ramesh, sita, barabar], KhataFilter.lena).length == 1,
+    'lena filter 1',
+  );
+  expect(
+    filterPeople([ramesh, sita, barabar], KhataFilter.dena).length == 1,
+    'dena filter 1',
+  );
+  expect(
+    filterPeople([ramesh, sita, barabar], KhataFilter.settled).length == 1,
+    'barabar filter 1',
+  );
+  expect(
+    filterPeople([ramesh, sita, barabar], KhataFilter.all).length == 3,
+    'all filter 3',
+  );
+  final stmt = statementText(ramesh);
+  expect(stmt.contains('Ramesh'), 'statement me naam hai');
+  expect(stmt.contains('Diya'), 'statement me Diya hai');
+  expect(stmt.contains('Liya'), 'statement me Liya hai');
+  expect(stmt.contains('400'), 'statement me balance hai');
+  final stmtSettled = statementText(barabar);
+  expect(stmtSettled.contains('barabar'), 'statement me barabar likha hai');
 
   print('');
   print(failures == 0 ? 'SAB TEST PASS ✅' : '$failures TEST FAIL ❌');

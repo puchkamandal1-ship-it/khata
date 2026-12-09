@@ -7,6 +7,7 @@ import '../models/khata.dart';
 /// Saara khata phone me hi save hota hai (bina login, bina internet).
 class KhataStore {
   static const _key = 'khata_v1';
+  static const _flippedKey = 'khata_sign_flipped_v2';
 
   static Future<List<Person>> load() async {
     try {
@@ -20,6 +21,15 @@ class KhataStore {
         if (item is Map) {
           people.add(Person.fromJson(item.cast<String, dynamic>()));
         }
+      }
+      // v1.0.0 me Diya/Liya ka sign ulta tha. Ek baar saari purani
+      // entries ka sign flip karke naye matlab me badal do, phir save.
+      final alreadyFlipped = prefs.getBool(_flippedKey) ?? false;
+      if (!alreadyFlipped && people.isNotEmpty) {
+        final fixed = flipAllSigns(people);
+        await prefs.setBool(_flippedKey, true);
+        await save(fixed);
+        return fixed;
       }
       return people;
     } catch (_) {
