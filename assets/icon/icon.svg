@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" rx="220" fill="#0A3A30"/>
+<circle cx="604" cy="240" r="150" fill="#F2A66B" opacity="0.35"/>
+<rect x="250" y="190" width="524" height="644" rx="36" fill="#FFFCF6"/>
+<rect x="250" y="190" width="60" height="644" fill="#E07A3C"/>
+<rect x="350" y="330" width="340" height="34" rx="17" fill="#0F5C4A"/>
+<rect x="350" y="420" width="340" height="34" rx="17" fill="#0F5C4A"/>
+<rect x="350" y="510" width="340" height="34" rx="17" fill="#D9A441"/>
+<rect x="350" y="600" width="340" height="34" rx="17" fill="#D9A441"/>
+</svg>
+echo svg-saved
