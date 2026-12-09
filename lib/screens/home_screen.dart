@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../format.dart';
+import '../l10n/lang_notifier.dart';
 import '../models/khata.dart';
 import '../services/update_service.dart';
 import '../storage/khata_store.dart';
@@ -23,6 +24,8 @@ class _HomeScreenState extends State<HomeScreen> {
   KhataFilter _filter = KhataFilter.all;
   AppUpdate? _update;
   bool _checkingUpdate = false;
+
+  String t(String key) => languageNotifier.t(key);
 
   KhataSummary get _summary => summarize(_people);
 
@@ -54,8 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (manual) {
       _snack(
         update == null
-            ? 'App up to date hai (v$kAppVersion) ✅'
-            : 'Naya version ${update.version} mil gaya! Upar banner se update karo.',
+            ? '${t('appUpToDate')} (v$kAppVersion) ✅'
+            : '${t('versionWord')} ${update.version} ${t('nayaVersionMilGaya')}',
       );
     }
   }
@@ -70,8 +73,73 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (!ok) throw Exception('no app');
     } catch (_) {
-      _snack('Download link nahi khula — browser me try karein');
+      _snack(t('downloadLinkNahi'));
     }
+  }
+
+  void _openSettings() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('settings'), style: displayStyle(size: 20, height: 1.15)),
+              const SizedBox(height: 4),
+              Text(
+                t('language'),
+                style: const TextStyle(fontSize: 12, color: kMuted),
+              ),
+              const SizedBox(height: 10),
+              for (final lang in AppLanguage.values)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    languageNotifier.language == lang
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: languageNotifier.language == lang ? kBrand : kMuted,
+                  ),
+                  title: Text(lang.label),
+                  onTap: () async {
+                    await languageNotifier.setLanguage(lang);
+                    if (!mounted) return;
+                    Navigator.pop(ctx);
+                    _snack(languageNotifier.t('languageChanged'));
+                  },
+                ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.system_update_rounded, color: kBrand),
+                title: Text(t('updateCheckKaro')),
+                subtitle: Text('v$kAppVersion'),
+                trailing: _checkingUpdate
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chevron_right_rounded, color: kMuted),
+                onTap: _checkingUpdate
+                    ? null
+                    : () {
+                        Navigator.pop(ctx);
+                        _checkUpdate(manual: true);
+                      },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _updateBanner() {
@@ -96,9 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Naya update aaya hai!',
-                    style: TextStyle(
+                  Text(
+                    t('updateAayaHai'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
@@ -106,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Version ${update.version} — tap karke download karo, phir Install dabana.',
+                    '${t('versionWord')} ${update.version} ${t('updateTapKarke')}',
                     style: const TextStyle(
                       color: Color(0xFFFFE8D9),
                       fontSize: 11,
@@ -131,9 +199,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
-                'Update',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              child: Text(
+                t('updateButton'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -166,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Naya khata'),
+        title: Text(t('nayaKhataTitle')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -174,18 +245,18 @@ class _HomeScreenState extends State<HomeScreen> {
               controller: nameCtrl,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Naam *',
-                hintText: 'Jaise Ramesh Gupta',
+              decoration: InputDecoration(
+                labelText: t('naamStar'),
+                hintText: t('naamHint'),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone (optional)',
-                hintText: '98xxxxxxxx',
+              decoration: InputDecoration(
+                labelText: t('phoneOptional'),
+                hintText: t('phoneHint'),
               ),
             ),
           ],
@@ -193,11 +264,11 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Add karo'),
+            child: Text(t('addKaro')),
           ),
         ],
       ),
@@ -205,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = nameCtrl.text.trim();
     if (ok != true) return;
     if (name.isEmpty) {
-      _snack('Naam likhna zaroori hai');
+      _snack(t('naamZaroori'));
       return;
     }
     // Ek hi naam ka dusra khata banne se roko.
@@ -213,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (p) => p.name.toLowerCase() == name.toLowerCase(),
     );
     if (exists) {
-      _snack('Is naam ka khata pehle se hai');
+      _snack(t('naamPehleSeHai'));
       return;
     }
     setState(() {
@@ -229,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     });
     await _save();
-    _snack('$name ka khata ban gaya ✅');
+    _snack('$name ${t('khataBanGaya')}');
   }
 
   Future<void> _openPerson(Person person) async {
@@ -257,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (!ok) throw Exception('no app');
     } catch (_) {
-      _snack('Link nahi khula — phone/browser me try karein');
+      _snack(t('linkNahiKhula'));
     }
   }
 
@@ -268,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Khata edit karo'),
+        title: Text(t('editKhata')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -276,24 +347,24 @@ class _HomeScreenState extends State<HomeScreen> {
               controller: nameCtrl,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Naam *'),
+              decoration: InputDecoration(labelText: t('naamStar')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone (optional)'),
+              decoration: InputDecoration(labelText: t('phoneOptional')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save karo'),
+            child: Text(t('saveKaro')),
           ),
         ],
       ),
@@ -301,14 +372,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ok != true) return;
     final name = nameCtrl.text.trim();
     if (name.isEmpty) {
-      _snack('Naam khaali nahi ho sakta');
+      _snack(t('naamKhaaliNahi'));
       return;
     }
     final duplicate = _people.any(
       (p) => p.id != person.id && p.name.toLowerCase() == name.toLowerCase(),
     );
     if (duplicate) {
-      _snack('Is naam ka khata pehle se hai');
+      _snack(t('naamPehleSeHai'));
       return;
     }
     setState(() {
@@ -321,13 +392,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     });
     await _save();
-    _snack('Khata update ho gaya ✅');
+    _snack(t('khataUpdateHoGaya'));
   }
 
   Future<void> _callPerson(Person person) async {
     final digits = _digitsOnly(person.phone);
     if (digits.isEmpty) {
-      _snack('Is khate me phone number nahi hai');
+      _snack(t('phoneNahiHai'));
       return;
     }
     await _launchUrl('tel:+91$digits');
@@ -335,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _whatsappPerson(Person person) async {
     final digits = _digitsOnly(person.phone);
-    final text = Uri.encodeComponent(statementText(person));
+    final text = Uri.encodeComponent(statementText(person, t));
     if (digits.isEmpty) {
       await _launchUrl('https://wa.me/?text=$text');
     } else {
@@ -344,8 +415,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _copyStatement(Person person) async {
-    await Clipboard.setData(ClipboardData(text: statementText(person)));
-    _snack('Hisaab copy ho gaya — WhatsApp par paste karo ✅');
+    await Clipboard.setData(ClipboardData(text: statementText(person, t)));
+    _snack(t('hisaabCopyHoGaya'));
   }
 
   Future<void> _deletePerson(Person person) async {
@@ -353,19 +424,19 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('${person.name} delete karein?'),
+        title: Text('${person.name} ${t('deleteKhataTitle')}'),
         content: Text(
-          'Is naam ke saare hisaab (${person.transactions.length} entries) hamesha ke liye delete ho jayenge.',
+          '${t('deleteKhataBody')} (${person.transactions.length} ${t('entriesWord')}) ${t('deleteHoJayenge')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: kRed),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(t('delete')),
           ),
         ],
       ),
@@ -373,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ok != true) return;
     setState(() => _people = _people.where((p) => p.id != person.id).toList());
     await _save();
-    _snack('${person.name} ka khata delete ho gaya');
+    _snack('${person.name} ${t('khataDeleteHoGaya')}');
   }
 
   @override
@@ -435,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: kBrand,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_rounded),
-        label: const Text('Naya khata'),
+        label: Text(t('nayaKhata')),
       ),
     );
   }
@@ -469,12 +540,12 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Hisab-Khata', style: displayStyle(size: 24, height: 1)),
-              const Text(
-                'KISNE KITNA DENA HAI',
+              Text(t('appName'), style: displayStyle(size: 24, height: 1)),
+              Text(
+                t('tagline'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 8.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
@@ -491,10 +562,15 @@ class _HomeScreenState extends State<HomeScreen> {
             color: kSoft,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Text(
-            'No login · Free',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
+          child: Text(
+            t('noLoginFree'),
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
           ),
+        ),
+        IconButton(
+          tooltip: t('settings'),
+          icon: const Icon(Icons.settings_rounded, color: kMuted),
+          onPressed: _openSettings,
         ),
       ],
     );
@@ -514,9 +590,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'TOTAL HISAB',
-            style: TextStyle(
+          Text(
+            t('totalHisab'),
+            style: const TextStyle(
               fontSize: 9.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.8,
@@ -530,9 +606,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '🟢 Lena hai',
-                      style: TextStyle(
+                    Text(
+                      '🟢 ${t('lenaHai')}',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFA9C8BC),
@@ -548,7 +624,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      '${summary.lenaCount} log',
+                      '${summary.lenaCount} ${t('logCount')}',
                       style: const TextStyle(
                         fontSize: 10,
                         color: Color(0xFFA9C8BC),
@@ -563,9 +639,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '🔴 Dena hai',
-                      style: TextStyle(
+                    Text(
+                      '🔴 ${t('denaHai')}',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFF0B8A8),
@@ -581,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      '${summary.denaCount} log',
+                      '${summary.denaCount} ${t('logCount')}',
                       style: const TextStyle(
                         fontSize: 10,
                         color: Color(0xFFA9C8BC),
@@ -610,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return TextField(
       onChanged: (v) => setState(() => _query = v),
       decoration: InputDecoration(
-        hintText: 'Naam ya number se dhoondho...',
+        hintText: t('searchHint'),
         prefixIcon: const Icon(Icons.search_rounded, color: kMuted),
         suffixIcon: _query.isEmpty
             ? null
@@ -623,11 +699,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _filterRow() {
-    const items = <(KhataFilter, String)>[
-      (KhataFilter.all, 'Sab'),
-      (KhataFilter.lena, '🟢 Lena hai'),
-      (KhataFilter.dena, '🔴 Dena hai'),
-      (KhataFilter.settled, '✅ Barabar'),
+    final items = <(KhataFilter, String)>[
+      (KhataFilter.all, t('filterAll')),
+      (KhataFilter.lena, t('filterLena')),
+      (KhataFilter.dena, t('filterDena')),
+      (KhataFilter.settled, t('filterBarabar')),
     ];
     return SizedBox(
       height: 38,
@@ -736,24 +812,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   _deletePerson(person);
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Text('✏️ Naam/Phone edit karo'),
-                ),
-                PopupMenuItem(value: 'call', child: Text('📞 Call karo')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text(t('editNamePhone'))),
+                PopupMenuItem(value: 'call', child: Text(t('callMenu'))),
                 PopupMenuItem(
                   value: 'whatsapp',
-                  child: Text('💬 WhatsApp par hisaab bhejo'),
+                  child: Text(t('whatsappMenu')),
                 ),
-                PopupMenuItem(
-                  value: 'copy',
-                  child: Text('📋 Hisaab copy karo'),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text('❌ Khata delete karo'),
-                ),
+                PopupMenuItem(value: 'copy', child: Text(t('copyHisaab'))),
+                PopupMenuItem(value: 'delete', child: Text(t('deleteKhata'))),
               ],
             ),
           ],
@@ -770,15 +837,15 @@ class _HomeScreenState extends State<HomeScreen> {
           const Text('📒', style: TextStyle(fontSize: 64)),
           const SizedBox(height: 14),
           Text(
-            'Abhi koi khata nahi hai',
+            t('noKhataYet'),
             style: displayStyle(size: 22),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Neeche "Naya khata" button dabakar pehla naam jodo.\nDoosre button se paisa jodo, hisaab apne aap banta rahega.',
+          Text(
+            t('emptyAllBody'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: kMuted, height: 1.5),
+            style: const TextStyle(fontSize: 12.5, color: kMuted, height: 1.5),
           ),
         ],
       ),
@@ -787,10 +854,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _emptyFilter() {
     final label = switch (_filter) {
-      KhataFilter.lena => 'Lena hai',
-      KhataFilter.dena => 'Dena hai',
-      KhataFilter.settled => 'Barabar',
-      KhataFilter.all => 'kuch',
+      KhataFilter.lena => t('lenaHai'),
+      KhataFilter.dena => t('denaHai'),
+      KhataFilter.settled => t('barabar'),
+      KhataFilter.all => t('filterAll'),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 50, 24, 0),
@@ -799,13 +866,13 @@ class _HomeScreenState extends State<HomeScreen> {
           const Text('📭', style: TextStyle(fontSize: 52)),
           const SizedBox(height: 12),
           Text(
-            'Is filter me koi khata nahi \u2014 "$label" wala koi nahi hai',
+            '${t('emptyFilterBody')} ($label)',
             style: displayStyle(size: 20),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
-          const Text(
-            '"Sab" par tap karke sab khate dekho.',
+          Text(
+            t('emptyFilterBody'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: kMuted),
           ),
@@ -822,13 +889,13 @@ class _HomeScreenState extends State<HomeScreen> {
           const Text('🔍', style: TextStyle(fontSize: 52)),
           const SizedBox(height: 12),
           Text(
-            '"$_query" nahi mila',
+            '"$_query" ${t('notFoundSuffix')}',
             style: displayStyle(size: 20),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Dusra naam try karo, ya naya khata banao.',
+          Text(
+            t('emptySearchBody'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: kMuted),
           ),

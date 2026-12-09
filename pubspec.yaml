@@ -1,7 +1,7 @@
 name: khata
 description: Hisab-Khata - bina login ke udhaar khata app. Kisne kitna dena hai, kitna lena hai - sab hisaab ek jagah.
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

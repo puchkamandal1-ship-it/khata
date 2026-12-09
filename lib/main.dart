@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/lang_notifier.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await languageNotifier.load();
   runApp(const KhataApp());
 }
 
@@ -12,11 +15,16 @@ class KhataApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Hisab-Khata',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const HomeScreen(),
+    return ListenableBuilder(
+      listenable: languageNotifier,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Hisab-Khata',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: const HomeScreen(),
+        );
+      },
     );
   }
 }

@@ -1,5 +1,7 @@
 import '../lib/format.dart';
 import '../lib/models/khata.dart';
+import '../lib/l10n/language.dart';
+import '../lib/l10n/strings.dart';
 
 int failures = 0;
 
@@ -156,6 +158,41 @@ void main() {
   expect(stmt.contains('400'), 'statement me balance hai');
   final stmtSettled = statementText(barabar);
   expect(stmtSettled.contains('barabar'), 'statement me barabar likha hai');
+
+  // ------------------------------------------------ languages
+  final langs = AppLanguage.values;
+  expect(langs.length == 4, '4 languages hain');
+  for (final lang in langs) {
+    final table = stringsFor(lang);
+    expect(table.length >= 80, '${lang.name} me 80+ strings hain');
+    expect(table['appName']?.isNotEmpty ?? false, '${lang.name} appName hai');
+    expect(table['diyaWord']?.isNotEmpty ?? false, '${lang.name} diyaWord hai');
+    expect(table['settings']?.isNotEmpty ?? false, '${lang.name} settings hai');
+  }
+  expect(
+    AppLanguageX.fromCode('hindi') == AppLanguage.hindi,
+    'hindi code -> hindi',
+  );
+  expect(
+    AppLanguageX.fromCode('bn') == AppLanguage.bengali,
+    'bn code -> bengali',
+  );
+  expect(
+    AppLanguageX.fromCode('en') == AppLanguage.english,
+    'en code -> english',
+  );
+  expect(
+    AppLanguageX.fromCode('hinglish') == AppLanguage.hinglish,
+    'hinglish code -> hinglish',
+  );
+  expect(
+    AppLanguageX.fromCode(null) == AppLanguage.hinglish,
+    'null code -> hinglish default',
+  );
+  expect(
+    AppLanguageX.fromCode('xx') == AppLanguage.hinglish,
+    'galat code -> hinglish default',
+  );
 
   print('');
   print(failures == 0 ? 'SAB TEST PASS ✅' : '$failures TEST FAIL ❌');

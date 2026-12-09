@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../format.dart';
+import '../l10n/lang_notifier.dart';
 import '../models/khata.dart';
 import '../theme.dart';
 
@@ -23,6 +24,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   Person get person => widget.person;
 
   double get _balance => _transactions.fold(0.0, (s, t) => s + t.amount);
+
+  String t(String key) => languageNotifier.t(key);
 
   List<Transaction> get _sorted {
     final copy = List<Transaction>.from(_transactions);
@@ -59,14 +62,14 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       );
       if (!ok) throw Exception('no app');
     } catch (_) {
-      _snack('Link nahi khula — phone/browser me try karein');
+      _snack(t('linkNahiKhula'));
     }
   }
 
   Future<void> _callPerson() async {
     final digits = _digitsOnly(_currentPhone);
     if (digits.isEmpty) {
-      _snack('Is khate me phone number nahi hai');
+      _snack(t('phoneNahiHai'));
       return;
     }
     await _launchUrl('tel:+91$digits');
@@ -75,7 +78,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   Future<void> _whatsappPerson() async {
     final digits = _digitsOnly(_currentPhone);
     final text = Uri.encodeComponent(
-      statementText(widget.person.copyWith(transactions: _transactions)),
+      statementText(widget.person.copyWith(transactions: _transactions), t),
     );
     if (digits.isEmpty) {
       await _launchUrl('https://wa.me/?text=$text');
@@ -89,10 +92,11 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       ClipboardData(
         text: statementText(
           widget.person.copyWith(transactions: _transactions),
+          t,
         ),
       ),
     );
-    _snack('Hisaab copy ho gaya — WhatsApp par paste karo ✅');
+    _snack(t('hisaabCopyHoGaya'));
   }
 
   Future<void> _shareSheet() async {
@@ -108,11 +112,9 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
-              title: const Text('WhatsApp par bhejo'),
+              title: Text(t('whatsappParBhejo')),
               subtitle: Text(
-                bal == 0
-                    ? 'Poora hisaab bhejega (barabar hai)'
-                    : 'Poora hisaab + balance bhejega',
+                bal == 0 ? t('pooraHisaabBarabar') : t('pooraHisaabBhejega'),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -121,8 +123,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.copy_rounded, color: kBrand),
-              title: const Text('Hisaab copy karo'),
-              subtitle: const Text('Kahin bhi paste kar sakte ho'),
+              title: Text(t('hisaabCopyKaro')),
+              subtitle: Text(t('kahinBhiPaste')),
               onTap: () {
                 Navigator.pop(ctx);
                 _copyStatement();
@@ -147,7 +149,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: Text(tx.isDiya ? '✏️ Diya edit karo' : '✏️ Liya edit karo'),
+          title: Text(tx.isDiya ? t('editDiya') : t('editLiya')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,8 +158,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                 controller: amountCtrl,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Kitna paisa? (₹) *',
+                decoration: InputDecoration(
+                  labelText: t('kitnaPaisa'),
                   prefixText: '₹ ',
                 ),
               ),
@@ -165,8 +167,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               TextField(
                 controller: noteCtrl,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Kis cheez ke liye?',
+                decoration: InputDecoration(
+                  labelText: t('kisCheezKeLiyeShort'),
                 ),
               ),
               const SizedBox(height: 10),
@@ -216,11 +218,11 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(t('cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save karo'),
+              child: Text(t('saveKaro')),
             ),
           ],
         ),
@@ -233,7 +235,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     );
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
-      _snack('Sahi rakam likho (₹1 se upar)');
+      _snack(t('sahiRakam'));
       return;
     }
     setState(() {
@@ -249,7 +251,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             t,
       ];
     });
-    _snack('Entry update ho gayi ✅');
+    _snack(t('entryUpdateHoGayi'));
   }
 
   Future<void> _addEntry({required bool give}) async {
@@ -263,7 +265,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: Text(give ? '💸 Maine diya' : '💰 Maine liya'),
+          title: Text(give ? t('maineDiyaTitle') : t('maineLiyaTitle')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,9 +274,9 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                 controller: amountCtrl,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Kitna paisa? (₹) *',
-                  hintText: 'Jaise 500',
+                decoration: InputDecoration(
+                  labelText: t('kitnaPaisa'),
+                  hintText: t('amountHint'),
                   prefixText: '₹ ',
                 ),
               ),
@@ -282,9 +284,9 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               TextField(
                 controller: noteCtrl,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Kis cheez ke liye? (optional)',
-                  hintText: 'Jaise chai, petrol, udhaar',
+                decoration: InputDecoration(
+                  labelText: t('kisCheezKeLiye'),
+                  hintText: t('noteHint'),
                 ),
               ),
               const SizedBox(height: 10),
@@ -336,11 +338,11 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(t('cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(give ? 'Diya add karo' : 'Liya add karo'),
+              child: Text(give ? t('diyaAddKaro') : t('liyaAddKaro')),
             ),
           ],
         ),
@@ -353,7 +355,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     );
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
-      _snack('Sahi rakam likho (₹1 se upar)');
+      _snack(t('sahiRakam'));
       return;
     }
     setState(() {
@@ -371,8 +373,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     final nowBal = _balance;
     _snack(
       give
-          ? '${money(amount)} ${person.name} ko diya — ab ${balanceLine(nowBal).toLowerCase()} ${moneyAbs(nowBal)}'
-          : '${money(amount)} ${person.name} se liya — ab ${balanceLine(nowBal).toLowerCase()} ${moneyAbs(nowBal)}',
+          ? '${money(amount)} ${person.name} ${t('diyeGaya')} — ${t('abBalance')} ${balanceLine(nowBal, t).toLowerCase()} ${moneyAbs(nowBal)}'
+          : '${money(amount)} ${person.name} ${t('liyeGaya')} — ${t('abBalance')} ${balanceLine(nowBal, t).toLowerCase()} ${moneyAbs(nowBal)}',
     );
   }
 
@@ -388,9 +390,9 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_rounded, color: kBrand),
-              title: const Text('Edit karo'),
+              title: Text(t('editEntry')),
               subtitle: Text(
-                '${tx.isDiya ? 'Diya' : 'Liya'} ${money(tx.absAmount)}'
+                '${tx.isDiya ? t('diyaWord') : t('liyaWord')} ${money(tx.absAmount)}'
                 '${tx.note.isEmpty ? '' : ' — ${tx.note}'}',
               ),
               onTap: () {
@@ -400,7 +402,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_rounded, color: kRed),
-              title: const Text('Delete karo'),
+              title: Text(t('deleteEntry')),
               onTap: () {
                 Navigator.pop(ctx);
                 _deleteEntry(tx);
@@ -417,20 +419,20 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Ye entry delete karein?'),
+        title: Text(t('yeEntryDelete')),
         content: Text(
-          '${tx.isDiya ? 'Diya' : 'Liya'} ${money(tx.absAmount)}'
-          '${tx.note.isEmpty ? '' : ' (${tx.note})'} hamesha ke liye delete ho jayegi.',
+          '${tx.isDiya ? t('diyaWord') : t('liyaWord')} ${money(tx.absAmount)}'
+          '${tx.note.isEmpty ? '' : ' (${tx.note})'} ${t('deleteHoJayenge')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: kRed),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(t('delete')),
           ),
         ],
       ),
@@ -439,33 +441,33 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     setState(
       () => _transactions = _transactions.where((t) => t.id != tx.id).toList(),
     );
-    _snack('Entry delete ho gayi');
+    _snack(t('entryDeleteHoGayi'));
   }
 
   Future<void> _settle() async {
     final bal = _balance;
     if (bal == 0) {
-      _snack('Hisab pehle se barabar hai ✅');
+      _snack(t('hisabPehleSeBarabar'));
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Hisab barabar karein?'),
+        title: Text(t('hisabBarabarKarein')),
         content: Text(
           bal > 0
-              ? '${person.name} se ${money(bal)} lena baki hai. Barabar karne se ek entry ban jayegi aur balance 0 ho jayega.'
-              : '${person.name} ko ${money(-bal)} dena baki hai. Barabar karne se ek entry ban jayegi aur balance 0 ho jayega.',
+              ? '${person.name} ${t('seLenaBaki')} ${money(bal)} ${t('lenaBakiHai')}'
+              : '${person.name} ${t('koDenaBaki')} ${money(-bal)} ${t('denaBakiHai')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Barabar kar do'),
+            child: Text(t('barabarKarDo')),
           ),
         ],
       ),
@@ -478,12 +480,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           id: newId(),
           personId: person.id,
           amount: -bal,
-          note: 'Hisab barabar kiya',
+          note: t('hisabBarabarKiyaNote'),
           date: DateTime.now(),
         ),
       ];
     });
-    _snack('Hisab barabar ho gaya ✅');
+    _snack(t('hisabBarabarHoGaya'));
   }
 
   @override
@@ -579,7 +581,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                balanceLine(bal),
+                                balanceLine(bal, t),
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -605,7 +607,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                                 Icons.handshake_rounded,
                                 size: 17,
                               ),
-                              label: const Text('Barabar karo'),
+                              label: Text(t('barabarKaro')),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 backgroundColor: Colors.white24,
@@ -633,7 +635,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _callPerson,
                         icon: const Icon(Icons.call_rounded, size: 18),
-                        label: const Text('Call karo'),
+                        label: Text(t('callKaro')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kBrandDark,
                           side: const BorderSide(color: Color(0xFFCBBEA9)),
@@ -649,7 +651,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _shareSheet,
                         icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text('Hisaab bhejo'),
+                        label: Text(t('hisaabBhejo')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kBrandDark,
                           side: const BorderSide(color: Color(0xFFCBBEA9)),
@@ -674,7 +676,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                         child: FilledButton.icon(
                           onPressed: () => _addEntry(give: true),
                           icon: const Icon(Icons.upload_rounded, size: 19),
-                          label: const Text('Diya — maine diya'),
+                          label: Text(t('diyaMaineDiya')),
                           style: FilledButton.styleFrom(
                             backgroundColor: kGreen,
                           ),
@@ -688,7 +690,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                         child: FilledButton.icon(
                           onPressed: () => _addEntry(give: false),
                           icon: const Icon(Icons.download_rounded, size: 19),
-                          label: const Text('Liya — maine liya'),
+                          label: Text(t('liyaMaineLiya')),
                           style: FilledButton.styleFrom(
                             backgroundColor: kAccent,
                           ),
@@ -728,15 +730,19 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             const Text('💸', style: TextStyle(fontSize: 52)),
             const SizedBox(height: 12),
             Text(
-              'Abhi koi hisaab nahi',
+              t('abhiHisaabNahi'),
               style: displayStyle(size: 20),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Neeche se pehle entry jodo:\n• "Diya" = maine isko paisa diya\n• "Liya" = maine isse paisa liya\nJaise chai ke ₹20, petrol ke ₹500, udhaar ke ₹2000.',
+            Text(
+              t('emptyDetailBody'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: kMuted, height: 1.5),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: kMuted,
+                height: 1.5,
+              ),
             ),
           ],
         ),
@@ -771,7 +777,9 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           ),
         ),
         title: Text(
-          tx.note.isEmpty ? (isDiya ? 'Maine diya' : 'Maine liya') : tx.note,
+          tx.note.isEmpty
+              ? (isDiya ? t('maineDiya') : t('maineLiya'))
+              : tx.note,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -793,12 +801,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.delete_rounded, size: 17, color: kMuted),
-              tooltip: 'Delete',
+              tooltip: t('delete'),
               onPressed: () => _deleteEntry(tx),
             ),
             IconButton(
               icon: const Icon(Icons.edit_rounded, size: 17, color: kMuted),
-              tooltip: 'Edit',
+              tooltip: t('editEntry'),
               onPressed: () => _editEntry(tx),
             ),
           ],

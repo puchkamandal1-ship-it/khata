@@ -225,15 +225,37 @@ String newId() =>
     math.Random().nextInt(100000).toString();
 
 /// WhatsApp/share ke liye ek shakhs ka saaf hisaab text.
-String statementText(Person person) {
+String statementText(Person person, [String Function(String)? tr]) {
+  // t null ho to Hinglish default (models file ko l10n se door rakhne ke liye).
+  String Function(String) t =
+      tr ??
+      (k) {
+        switch (k) {
+          case 'diyaWord':
+            return 'Diya';
+          case 'liyaWord':
+            return 'Liya';
+          case 'hisabBarabarHai':
+            return 'Hisab barabar hai ✅';
+          case 'koDenaBaki':
+            return 'ko dena baki hai';
+          case 'seLenaBaki':
+            return 'se lena baki hai';
+          case 'appSeBana':
+            return 'Hisab-Khata app se bana';
+          default:
+            return k;
+        }
+      };
   final sorted = [...person.transactions]
     ..sort((a, b) => a.date.compareTo(b.date));
+  final appName = t('appName') == 'appName' ? 'Hisab-Khata' : t('appName');
   final lines = <String>[
-    '📒 Hisab-Khata — ${person.name}',
+    '📒 $appName — ${person.name}',
     '----------------------------',
   ];
   for (final tx in sorted) {
-    final kind = tx.isDiya ? 'Diya' : 'Liya';
+    final kind = tx.isDiya ? t('diyaWord') : t('liyaWord');
     final note = tx.note.isEmpty ? '' : ' — ${tx.note}';
     final day = '${tx.date.day}/${tx.date.month}/${tx.date.year}';
     lines.add(
@@ -243,14 +265,16 @@ String statementText(Person person) {
   final bal = person.balance;
   lines.add('----------------------------');
   if (bal == 0) {
-    lines.add('Hisab barabar hai ✅');
+    lines.add(t('hisabBarabarHai'));
   } else if (bal > 0) {
-    lines.add('${person.name} ko dena baki hai: ₹${bal.toStringAsFixed(0)}');
+    lines.add('${person.name} ${t('koDenaBaki')}: ₹${bal.toStringAsFixed(0)}');
   } else {
-    lines.add('${person.name} se lena baki hai: ₹${(-bal).toStringAsFixed(0)}');
+    lines.add(
+      '${person.name} ${t('seLenaBaki')}: ₹${(-bal).toStringAsFixed(0)}',
+    );
   }
   lines.add('');
-  lines.add('Hisab-Khata app se bana');
+  lines.add(t('appSeBana'));
   return lines.join('\n');
 }
 

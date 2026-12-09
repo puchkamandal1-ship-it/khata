@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/lang_notifier.dart';
+
 // ---------------------------------------------------------------------------
 // Hisab-Khata design system — cream paper + deep green + terracotta.
 // Safar jaisa hi look, taaki dono apps ek hi family lagte hain.
@@ -27,18 +29,21 @@ const String kBodyFont = 'Inter';
 bool isLena(double balance) => balance > 0;
 bool isDena(double balance) => balance < 0;
 
-/// Home list ke liye chhota label.
-String balanceText(double balance) {
-  if (balance == 0) return 'Barabar';
-  if (balance > 0) return 'Lena hai';
-  return 'Dena hai';
+/// Home list ke liye chhota label. [t] function se language ka text milta hai;
+/// agar nahi diya ho to Hinglish default chalega.
+String balanceText(double balance, [String Function(String)? t]) {
+  final tr = t ?? languageNotifier.t;
+  if (balance == 0) return tr('barabar');
+  if (balance > 0) return tr('lenaHai');
+  return tr('denaHai');
 }
 
 /// Detail screen ke liye poori line.
-String balanceLine(double balance) {
-  if (balance == 0) return 'Hisab barabar hai';
-  if (balance > 0) return 'Usse lena hai';
-  return 'Aapko dena hai';
+String balanceLine(double balance, [String Function(String)? t]) {
+  final tr = t ?? languageNotifier.t;
+  if (balance == 0) return tr('hisabBarabarHai');
+  if (balance > 0) return tr('usseLenaHai');
+  return tr('aapkoDenaHai');
 }
 
 Color balanceColor(double balance) {
