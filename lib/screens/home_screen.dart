@@ -46,9 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _save() => KhataStore.save(_people);
 
   void _snack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
@@ -129,16 +127,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openPerson(Person person) async {
     final updated = await Navigator.push<List<Transaction>>(
       context,
-      MaterialPageRoute(
-        builder: (_) => PersonDetailScreen(person: person),
-      ),
+      MaterialPageRoute(builder: (_) => PersonDetailScreen(person: person)),
     );
     if (updated == null) return;
     setState(() {
       _people = [
         for (final p in _people)
-          if (p.id == person.id) p.copyWith(transactions: updated)
-          else p,
+          if (p.id == person.id) p.copyWith(transactions: updated) else p,
       ];
     });
     await _save();
@@ -203,12 +198,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.all(40),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-              )
-            else if (_people.isEmpty)
+              ),
+            if (!_loading && _people.isEmpty)
               SliverToBoxAdapter(child: _emptyAll()),
-            else if (visible.isEmpty)
+            if (!_loading && _people.isNotEmpty && visible.isEmpty)
               SliverToBoxAdapter(child: _emptySearch()),
-            else
+            if (!_loading && visible.isNotEmpty)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
                 sliver: SliverList(
@@ -403,13 +398,12 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: InputDecoration(
         hintText: 'Naam ya number se dhoondho...',
         prefixIcon: const Icon(Icons.search_rounded, color: kMuted),
-        suffixIcon:
-            _query.isEmpty
-                ? null
-                : IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  onPressed: () => setState(() => _query = ''),
-                ),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: () => setState(() => _query = ''),
+              ),
       ),
     );
   }
@@ -466,23 +460,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: color,
                   ),
                 ),
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 9.5, color: color),
-                ),
+                Text(label, style: TextStyle(fontSize: 9.5, color: color)),
               ],
             ),
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'delete') _deletePerson(person);
               },
-              itemBuilder:
-                  (_) => const [
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text('❌ Khata delete karo'),
-                    ),
-                  ],
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text('❌ Khata delete karo'),
+                ),
+              ],
             ),
           ],
         ),

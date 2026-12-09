@@ -67,7 +67,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'Kitna paisa? (₹) *',
-                  hintText: 'Jaise 500 tax',
+                  hintText: 'Jaise 500',
                   prefixText: '₹ ',
                 ),
               ),
